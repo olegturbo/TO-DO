@@ -1,7 +1,7 @@
 import os
+import json
 
-
-NUME_FILE = "task.txt"
+NUME_FILE = "new.json"
 
 
 def clear_screen():
@@ -19,21 +19,39 @@ def display_meniu():
         print("4.Stergere task")
         print("0.Iesire")
 
-def adaugare():
-    try:
-        with open(NUME_FILE, "a", encoding="utf-8") as file:
-            task = input("Introduceti taskul:").strip()
-            if task:
-                file.write(task + "\n" )
-            else:
-                print("Nu putesti pastra un task gol")
-    except FileNotFoundError:
-        print("Fisierul nu exista")
 
-def afisare():
+def incarcare_taskuri():
     try:
         with open(NUME_FILE,"r",encoding="utf-8") as file:
-            taskuri = file.readlines()
+            return json.load(file) 
+
+    except(FileNotFoundError,json.JSONDecodeError):
+        return []
+
+
+def salveaza_taskuri(taskuri):
+    with open(NUME_FILE,"w",encoding="utf-8") as file:
+        json.dump(taskuri,file,indent=4,ensure_ascii=False)
+
+
+def adaugare():
+    taskuri = incarcare_taskuri()
+
+    task = input("Introduceti taskul:").strip()
+
+    if task:
+        taskuri.append({
+                "task":task,
+                "status": "not done"
+            })
+        salveaza_taskuri(taskuri)
+    else:
+        print("Nu puteti pastra un task gol")
+
+
+def afisare():
+    
+        taskuri = incarcare_taskuri()
 
         if not taskuri:
             print("------------------")
@@ -43,18 +61,11 @@ def afisare():
         
         for index,value in enumerate(taskuri,start=1):
             print("------------------------------------")
-            print(f"{index}. {value.strip()}")
-
-
-    except FileNotFoundError:
-        print("--------------------")
-        print("|Fisierul nu exista|")
-        print("--------------------")
+            print(f"{index}. {value['task']} | {value['status']} ")
 
 
 def modificare():
-    with open(NUME_FILE,"r",encoding="utf-8") as file:
-        taskuri = file.readlines()
+    taskuri = incarcare_taskuri()
 
     if not taskuri:
         print("------------------")
@@ -64,35 +75,28 @@ def modificare():
 
         afisare()
 
-
     try:
         nr = int(input("Introdu numarul taskului: "))
 
         if 1 <= nr <= len(taskuri):
-            linie = taskuri[nr - 1]
+            taskuri[nr - 1] ["status"] = "done"
+            salveaza_taskuri(taskuri)
 
-            if "not done" in linie:
-                linie = linie.replace("not done", "done")
-            else:
-                linie = linie.strip() + " | done\n"
-
-            taskuri[nr - 1] = linie
-
-            with open(NUME_FILE, "w", encoding="utf-8") as file:
-                file.writelines(taskuri)
-
+            print("----------------")
             print("Task actualizat!")
-
+            print("----------------")
         else:
+            print("------------")
             print("Numar invalid")
+            print("------------")
 
     except ValueError:
         print("Introdu un numar valid")
 
 
 def stergere():
-    with open(NUME_FILE, "r", encoding="utf-8") as file:
-        taskuri = file.readlines()
+
+    taskuri = incarcare_taskuri()
 
     if not taskuri:
         print("------------------")
@@ -100,7 +104,6 @@ def stergere():
         print("------------------")
         return
 
-    afisare()
 
     try:
         print("--------------------------------------------------")           
@@ -109,13 +112,15 @@ def stergere():
 
         if 1 <= nr <= len(taskuri):
             taskuri.pop(nr - 1)
+            salveaza_taskuri(taskuri)
+            print("------------")
+            print("|Task sters|")
+            print("------------")
 
-        with open(NUME_FILE,"w", encoding = "utf-8") as file:
-            file.writelines(taskuri)
-
-        print("------------")
-        print("|Task sters|")
-        print("------------")
+        else:
+            print("------------")
+            print("Numar invalid")
+            print("------------")
 
 
     except ValueError:
@@ -126,7 +131,12 @@ def stergere():
 def meniu():
     while True:
         display_meniu()
-        alegere = int(input("Introduceti numarul pentru operatiunea dorita: "))
+
+        try:
+            alegere = int(input("Introduceti numarul pentru operatiune: "))
+        except ValueError:
+            print("Introdu un numar valid!")
+            continue
         if alegere == 1:
             adaugare()
             clear_screen()
