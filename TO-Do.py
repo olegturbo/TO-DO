@@ -53,7 +53,41 @@ def afisare():
 
 
 def modificare():
-    print("Modificare")
+    with open(NUME_FILE,"r",encoding="utf-8") as file:
+        taskuri = file.readlines()
+
+    if not taskuri:
+        print("------------------")
+        print("|Task meneger gol|")
+        print("------------------")
+        return
+
+        afisare()
+
+
+    try:
+        nr = int(input("Introdu numarul taskului: "))
+
+        if 1 <= nr <= len(taskuri):
+            linie = taskuri[nr - 1]
+
+            if "not done" in linie:
+                linie = linie.replace("not done", "done")
+            else:
+                linie = linie.strip() + " | done\n"
+
+            taskuri[nr - 1] = linie
+
+            with open(NUME_FILE, "w", encoding="utf-8") as file:
+                file.writelines(taskuri)
+
+            print("Task actualizat!")
+
+        else:
+            print("Numar invalid")
+
+    except ValueError:
+        print("Introdu un numar valid")
 
 
 def stergere():
